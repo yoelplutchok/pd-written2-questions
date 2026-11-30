@@ -218,14 +218,12 @@ function resetCard(el,q,reshuffle){
   if(reshuffle&&!fixedOrder(q)){ ord[q.id]=shuffled(q,order(q)); }
   el.querySelector(".opts").innerHTML=optsHTML(q);
 }
-function score(){ const v=Object.entries(done).filter(([k])=>byId[k]); const ok=v.filter(([k,x])=>byId[k].a.includes(x)).length;
-  $("#score").innerHTML=v.length?`Score <b>${ok}</b> / ${v.length} (${Math.round(100*ok/v.length)}%)`:"";
-  $("#reset2").hidden=!v.length; }
+function score(){ $("#reset2").hidden=!Object.keys(done).some(k=>byId[k]); }   // no score display (removed at his request); only shows the floating Clear button once something is answered
 function starCount(){ const n=Object.keys(stars).filter(k=>byId[k]).length; $("#starcnt").textContent=n?"("+n+")":""; }
 
 // ---- render
 const nsem=D.q.filter(q=>q.y).length;
-$("#tally").innerHTML=`<span><b>${D.q.length}</b> questions</span><span><b>${nsem}</b> from this semester</span>${D.q.some(q=>q.nw)?`<span><b>${D.q.filter(q=>q.nw).length}</b> new, written for outline points</span>`:""}<span><b>${D.secs.reduce((a,s)=>a+s.subs.length,0)}</b> topics</span><span class="score" id="score"></span>`;
+$("#tally").innerHTML=`<span><b>${D.q.length}</b> questions</span><span><b>${nsem}</b> from this semester</span>${D.q.some(q=>q.nw)?`<span><b>${D.q.filter(q=>q.nw).length}</b> new, written for outline points</span>`:""}<span><b>${D.secs.reduce((a,s)=>a+s.subs.length,0)}</b> topics</span>`;
 $("#semcnt").textContent="("+nsem+")";
 let toc="<h3>Topics</h3><ol>", html="";
 D.secs.forEach((S,si)=>{
