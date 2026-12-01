@@ -184,7 +184,7 @@ a.btn{display:inline-block;text-decoration:none}
 <p class="empty" id="empty" hidden>No questions match.</p>
 <p class="foot" id="foot"></p>
 </main>
-<button class="btn floatreset" id="reset2" type="button" hidden>Clear my answers</button>
+<button class="btn floatreset" id="reset2" type="button">Clear my answers</button>
 
 <script src="data.js?v=105e20bf"></script>
 <script>
@@ -234,7 +234,7 @@ function resetCard(el,q,reshuffle){
   if(reshuffle&&!fixedOrder(q)){ ord[q.id]=shuffled(q,order(q)); }
   el.querySelector(".opts").innerHTML=optsHTML(q);
 }
-function score(){ $("#reset2").hidden=!Object.keys(done).some(k=>byId[k]); }   // no score display (removed at his request); only shows the floating Clear button once something is answered
+function score(){}   // no score display (removed at his request). Nov 30: the corner Clear button is always shown ("so i can clear anywhere")
 function starCount(){ const n=Object.keys(stars).filter(k=>byId[k]).length; $("#starcnt").textContent=n?"("+n+")":""; }
 
 // ---- render
