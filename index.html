@@ -186,7 +186,7 @@ a.btn{display:inline-block;text-decoration:none}
 </main>
 <button class="btn floatreset" id="reset2" type="button">Clear my answers</button>
 
-<script src="data.js?v=105e20bf"></script>
+<script src="data.js?v=6dc860e4"></script>
 <script>
 (function(){
 const D=window.PDQ, KEY=D.meta.key||"pd1w2", SKEY="pd1w2-stars";   // answers kept per page; stars shared by both pages
@@ -248,7 +248,7 @@ D.secs.forEach((S,si)=>{
   S.subs.forEach(u=>{ const uq=qs.filter(q=>q.sub===u.k); if(!uq.length) return;
     const core=uq.filter(q=>q.y), more=uq.filter(q=>!q.y), nw=more.filter(q=>q.nw).length, old=more.length-nw;
     const rng=core.length>1?`Questions ${core[0].n}–${core[core.length-1].n}`:core.length?`Question ${core[0].n}`:"No 2026 questions";
-    const what=old&&nw?`${more.length}: ${old} from earlier years, ${nw} new`:old?`${old} from earlier years`:`${nw} new`;
+    const what=old&&nw?`${more.length}: ${old} from earlier years, ${nw} written for the review outline`:old?`${old} from earlier years`:`${nw} written for the review outline`;
     html+=`<div class="sub" id="u-${u.k}"><div class="subhead"><h3>${esc(u.t)}</h3><span class="n">${rng}</span></div>${core.map(card).join("")}`
       +(more.length?`<div class="t2${T2[u.k]?" open":""}" data-pk="${u.k}"><button class="t2btn" type="button" aria-expanded="${!!T2[u.k]}">More questions on this topic <span class="t2n">${what}</span></button><div class="t2body"${T2[u.k]?"":" hidden"}>${more.map(card).join("")}</div></div>`:"")+`</div>`; });
   html+=`</section>`; });
