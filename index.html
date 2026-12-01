@@ -136,7 +136,23 @@ section.sec{scroll-margin-top:env(safe-area-inset-top,0px)}
 .badge.new{color:var(--amber);border-color:var(--amber);background:var(--amber-soft);font-weight:600}
 .qimgs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
 .qimgs .qimg{margin:0;cursor:zoom-in;background:#fff}
-body.staronly .sub:not(:has(.q.starred)){display:none}
+body.staronly .sub:not(:has(.q.starred)),body.staronly section.sec:not(:has(.q.starred)),body.staronly .q:not(.starred){display:none}
+/* Nov 30: 2026 questions numbered 1..N in each topic; every other question in a "More questions" dropdown after the topic (opens in place) */
+.t2{margin:14px 0 6px}
+.t2btn{display:flex;width:100%;align-items:baseline;flex-wrap:wrap;gap:4px 10px;text-align:left;font-family:var(--sans);font-size:.88rem;font-weight:700;color:var(--accent);background:var(--panel);border:1px dashed var(--accent);border-radius:8px;padding:10px 14px;cursor:pointer}
+.t2btn:hover{background:var(--accent-soft)}
+.t2btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.t2btn .t2n{font-weight:400;font-size:.8rem;color:var(--ink-2)}
+.t2btn::after{content:"Show \25BE";margin-left:auto;font-size:.76rem;font-weight:600}
+.t2.open>.t2btn::after{content:"Hide \25B4"}
+.t2.open>.t2btn{border-style:solid}
+.t2body{border-left:3px solid var(--rule-2);padding-left:14px;margin:6px 0 0 4px}
+.t2body .q:last-child{border-bottom:0}
+.t2body .qn{color:var(--ink-3);font-weight:600}
+body.staronly .t2body[hidden],body.searching .t2body[hidden]{display:block!important}
+body.staronly .t2btn,body.searching .t2btn{display:none}
+body.staronly .t2:not(:has(.q.starred)){display:none}
+.t2.sx{display:none!important}
 a.btn{display:inline-block;text-decoration:none}
 .q.sx{display:none!important}
 .sub.sx,section.sec.sx{display:none!important}
@@ -158,7 +174,6 @@ a.btn{display:inline-block;text-decoration:none}
   <h1>PD Written II Questions</h1>
   <div class="tally" id="tally"></div>
   <div class="controls">
-    <a class="btn" href="2026/" title="Only the questions asked this semester, numbered 1 to 154">2026 questions only (154)</a>
     <button class="btn" id="staronly" type="button" aria-pressed="false">★ Starred only <span class="cnt" id="starcnt"></span></button>
     <button class="btn" id="reset" type="button">Clear my answers</button>
     <input id="q" type="search" placeholder="Search the questions" aria-label="Search the questions">
@@ -171,15 +186,18 @@ a.btn{display:inline-block;text-decoration:none}
 </main>
 <button class="btn floatreset" id="reset2" type="button" hidden>Clear my answers</button>
 
-<script src="data.js?v=3978f25c"></script>
+<script src="data.js?v=105e20bf"></script>
 <script>
 (function(){
 const D=window.PDQ, KEY=D.meta.key||"pd1w2", SKEY="pd1w2-stars";   // answers kept per page; stars shared by both pages
 const store={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let done=store.get(KEY+"-done")||{}, stars=store.get(SKEY)||{}, ord=store.get(KEY+"-ord")||{};
+if(!store.get(KEY+"-mig26")){ const d2=store.get("pd1w2-26-done")||{}, o2=store.get("pd1w2-26-ord")||{};   // Nov 30: the separate /2026/ page was folded back in; keep what was answered there
+  Object.assign(done,d2); Object.assign(ord,o2); store.set(KEY+"-done",done); store.set(KEY+"-ord",ord); store.set(KEY+"-mig26",1); }
+const T2=store.get(KEY+"-t2")||{};   // which "More questions" dropdowns are open
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const byId={}; D.q.forEach((q,i)=>{byId[q.id]=q;q.n=i+1});
+const byId={}; let NC=0, NM=0; D.q.forEach(q=>{ byId[q.id]=q; q.n=q.y?String(++NC):"Extra "+(++NM); });   // 2026 questions count 1, 2, 3 … with no gaps; the dropdown questions have their own series
 const L="ABCDEFGH";
 function rnd(n){ try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}catch(e){return Math.floor(Math.random()*n)} }
 function fixedOrder(q){ return q.pin||q.o.length<3; }   // true/false and pinned sets keep their order
@@ -220,15 +238,19 @@ function score(){ $("#reset2").hidden=!Object.keys(done).some(k=>byId[k]); }   /
 function starCount(){ const n=Object.keys(stars).filter(k=>byId[k]).length; $("#starcnt").textContent=n?"("+n+")":""; }
 
 // ---- render
-const nsem=D.q.filter(q=>q.y).length;
-$("#tally").innerHTML=`<span><b>${D.q.length}</b> questions</span>${D.meta.sem?"":`<span><b>${nsem}</b> from this semester</span>`}${D.q.some(q=>q.nw)?`<span><b>${D.q.filter(q=>q.nw).length}</b> new, written for outline points</span>`:""}<span><b>${D.secs.reduce((a,s)=>a+s.subs.length,0)}</b> topics</span>`;
+$("#tally").innerHTML=`<span><b>${NC}</b> questions from 2026</span><span><b>${NM}</b> more in the dropdowns</span><span><b>${D.secs.reduce((a,s)=>a+s.subs.length,0)}</b> topics</span>`;
 let toc="<h3>Topics</h3><ol>", html="";
 D.secs.forEach((S,si)=>{
   const qs=D.q.filter(q=>q.sec===S.k); if(!qs.length) return;
-  toc+=`<li><a href="#s-${S.k}"><span class="id">${si+1}</span>${esc(S.t)}</a><span class="n">${qs.length}</span><span class="subs">${S.subs.map(u=>`<a href="#u-${u.k}">${esc(u.t)}</a>`).join('<span class="dot">·</span>')}</span></li>`;
-  html+=`<section class="sec" id="s-${S.k}"><div class="sechead"><h2><span class="id">${si+1}</span>${esc(S.t)}</h2><span class="n">${qs.length} questions</span></div>`;
+  const nc=qs.filter(q=>q.y).length, nm=qs.length-nc;
+  toc+=`<li><a href="#s-${S.k}"><span class="id">${si+1}</span>${esc(S.t)}</a><span class="n">${nc}${nm?` + ${nm}`:""}</span><span class="subs">${S.subs.map(u=>`<a href="#u-${u.k}">${esc(u.t)}</a>`).join('<span class="dot">·</span>')}</span></li>`;
+  html+=`<section class="sec" id="s-${S.k}"><div class="sechead"><h2><span class="id">${si+1}</span>${esc(S.t)}</h2><span class="n">${nc} questions${nm?` · ${nm} more`:""}</span></div>`;
   S.subs.forEach(u=>{ const uq=qs.filter(q=>q.sub===u.k); if(!uq.length) return;
-    html+=`<div class="sub" id="u-${u.k}"><div class="subhead"><h3>${esc(u.t)}</h3><span class="n">${uq.length>1?`Questions ${uq[0].n}–${uq[uq.length-1].n}`:`Question ${uq[0].n}`}</span></div>${uq.map(card).join("")}</div>`; });
+    const core=uq.filter(q=>q.y), more=uq.filter(q=>!q.y), nw=more.filter(q=>q.nw).length, old=more.length-nw;
+    const rng=core.length>1?`Questions ${core[0].n}–${core[core.length-1].n}`:core.length?`Question ${core[0].n}`:"No 2026 questions";
+    const what=old&&nw?`${more.length}: ${old} from earlier years, ${nw} new`:old?`${old} from earlier years`:`${nw} new`;
+    html+=`<div class="sub" id="u-${u.k}"><div class="subhead"><h3>${esc(u.t)}</h3><span class="n">${rng}</span></div>${core.map(card).join("")}`
+      +(more.length?`<div class="t2${T2[u.k]?" open":""}" data-pk="${u.k}"><button class="t2btn" type="button" aria-expanded="${!!T2[u.k]}">More questions on this topic <span class="t2n">${what}</span></button><div class="t2body"${T2[u.k]?"":" hidden"}>${more.map(card).join("")}</div></div>`:"")+`</div>`; });
   html+=`</section>`; });
 $("#toc").innerHTML=toc+"</ol>"; $("#body").innerHTML=html;
 $("#foot").textContent=D.meta.foot||"";
@@ -237,6 +259,9 @@ score(); starCount();
 
 // ---- interactions
 $("#body").addEventListener("click",e=>{
+  const tb=e.target.closest(".t2btn");
+  if(tb){ const w=tb.parentElement, b=w.querySelector(".t2body"), open=b.hidden; b.hidden=!open; w.classList.toggle("open",open); tb.setAttribute("aria-expanded",open);
+    if(open) T2[w.dataset.pk]=1; else delete T2[w.dataset.pk]; store.set(KEY+"-t2",T2); return; }
   const el=e.target.closest(".q"); if(!el) return; const q=byId[el.dataset.id];
   const o=e.target.closest(".opt"); if(o&&!o.disabled){ const i=+o.dataset.i; done[q.id]=i; store.set(KEY+"-done",done); answer(el,q,i); score(); return; }
   if(e.target.closest(".again")){ delete done[q.id]; store.set(KEY+"-done",done); resetCard(el,q,true); store.set(KEY+"-ord",ord); score(); return; }
@@ -255,7 +280,8 @@ function clearAll(btn){ if(armed!==btn){ armed=btn; const t=btn.textContent; btn
 $("#reset").onclick=function(){ clearAll(this) }; $("#reset2").onclick=function(){ clearAll(this) };
 let st=null; $("#q").addEventListener("input",function(){ clearTimeout(st); st=setTimeout(()=>{ const t=this.value.trim().toLowerCase();
   document.querySelectorAll(".q").forEach(el=>{ const q=byId[el.dataset.id]; el.classList.toggle("sx",!!t&&!(q.s+" "+q.o.join(" ")).toLowerCase().includes(t)); });
-  document.querySelectorAll(".sub,section.sec").forEach(c=>c.classList.toggle("sx",!!t&&!c.querySelector(".q:not(.sx)"))); refreshEmpty(); },120); });
+  document.body.classList.toggle("searching",!!t);
+  document.querySelectorAll(".t2,.sub,section.sec").forEach(c=>c.classList.toggle("sx",!!t&&!c.querySelector(".q:not(.sx)"))); refreshEmpty(); },120); });
 
 // ---- picture viewer: click a picture to see it large; click again for full size, then again to close
 function openLB(img){ closeLB(); const lb=document.createElement("div"); lb.id="lb"; lb.setAttribute("role","dialog"); lb.setAttribute("aria-label","Picture");
