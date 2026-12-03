@@ -193,7 +193,7 @@ a.btn{display:inline-block;text-decoration:none}
 </main>
 <div class="floatbar"><span class="floatscore" id="fscore" hidden></span><button class="btn floatreset" id="reset2" type="button">Clear my answers</button></div>
 
-<script src="data.js?v=22e086e1"></script>
+<script src="data.js?v=66f1af1c"></script>
 <script>
 (function(){
 const D=window.PDQ, KEY=D.meta.key||"pd1w2", SKEY="pd1w2-stars";   // answers kept per page; stars shared by both pages
@@ -204,7 +204,7 @@ if(!store.get(KEY+"-mig26")){ const d2=store.get("pd1w2-26-done")||{}, o2=store.
 const T2=store.get(KEY+"-t2")||{};   // which "More questions" dropdowns are open
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const byId={}; let NC=0, NM=0; D.q.forEach(q=>{ byId[q.id]=q; q.n=q.y?String(++NC):"Extra "+(++NM); });   // 2026 questions count 1, 2, 3 … with no gaps; the dropdown questions have their own series
+const byId={}; let NC=0, NM=0, NX=0; D.q.forEach(q=>{ byId[q.id]=q; q.n=q.c?String(++NC):q.y?"More "+(++NM):"Extra "+(++NX); });   // Dec 3: the 250 highest-yield questions count 1, 2, 3 … with no gaps; each dropdown has its own series
 let first=store.get(KEY+"-first");   // Dec 2: score = right on the first try. 1/0 per question, kept until "Clear my answers"; "Try again" does not change it
 if(!first){ first={}; Object.keys(done).forEach(id=>{ const q=byId[id]; if(q&&q.o[done[id]]!=null) first[id]=q.a.includes(done[id])?1:0; }); store.set(KEY+"-first",first); }
 const L="ABCDEFGH";
@@ -254,19 +254,20 @@ function score(){   // Dec 2: he asked for a score (% right). Whole page in the 
 function starCount(){ const n=Object.keys(stars).filter(k=>byId[k]).length; $("#starcnt").textContent=n?"("+n+")":""; }
 
 // ---- render
-$("#tally").innerHTML=`<span><b>${NC}</b> questions from 2026</span><span><b>${NM}</b> more in the dropdowns</span><span><b>${D.secs.reduce((a,s)=>a+s.subs.length,0)}</b> topics</span>`;
+$("#tally").innerHTML=`<span><b>${NC}</b> highest-yield questions</span><span><b>${NM}</b> more from 2026</span><span><b>${NX}</b> from earlier years and extras</span><span><b>${D.secs.reduce((a,s)=>a+s.subs.length,0)}</b> topics</span>`;
 let toc="<h3>Topics</h3><ol>", html="";
 D.secs.forEach((S,si)=>{
   const qs=D.q.filter(q=>q.sec===S.k); if(!qs.length) return;
-  const nc=qs.filter(q=>q.y).length, nm=qs.length-nc;
+  const nc=qs.filter(q=>q.c).length, nm=qs.length-nc;
   toc+=`<li><a href="#s-${S.k}"><span class="id">${si+1}</span>${esc(S.t)}</a><span class="n">${nc}${nm?` + ${nm}`:""}</span><span class="subs">${S.subs.map(u=>`<a href="#u-${u.k}">${esc(u.t)}</a>`).join('<span class="dot">·</span>')}</span></li>`;
   html+=`<section class="sec" id="s-${S.k}"><div class="sechead"><h2><span class="id">${si+1}</span>${esc(S.t)}</h2><span class="n"><span class="sc" data-k="${S.k}"></span>${nc} questions${nm?` · ${nm} more`:""}</span></div>`;
   S.subs.forEach(u=>{ const uq=qs.filter(q=>q.sub===u.k); if(!uq.length) return;
-    const core=uq.filter(q=>q.y), more=uq.filter(q=>!q.y), nw=more.filter(q=>q.nw).length, old=more.length-nw;
-    const rng=core.length>1?`Questions ${core[0].n}–${core[core.length-1].n}`:core.length?`Question ${core[0].n}`:"No 2026 questions";
+    const core=uq.filter(q=>q.c), m26=uq.filter(q=>!q.c&&q.y), more=uq.filter(q=>!q.c&&!q.y), nw=more.filter(q=>q.nw).length, old=more.length-nw;
+    const rng=core.length>1?`Questions ${core[0].n}–${core[core.length-1].n}`:core.length?`Question ${core[0].n}`:"";
     const what=old&&nw?`${more.length}: ${old} from earlier years, ${nw} written for the review outline`:old?`${old} from earlier years`:`${nw} written for the review outline`;
+    const dd=(k,label,note,list)=>list.length?`<div class="t2${T2[k]?" open":""}" data-pk="${k}"><button class="t2btn" type="button" aria-expanded="${!!T2[k]}">${label} <span class="t2n">${note}</span></button><div class="t2body"${T2[k]?"":" hidden"}>${list.map(card).join("")}</div></div>`:"";
     html+=`<div class="sub" id="u-${u.k}"><div class="subhead"><h3>${esc(u.t)}</h3><span class="n">${rng}</span></div>${core.map(card).join("")}`
-      +(more.length?`<div class="t2${T2[u.k]?" open":""}" data-pk="${u.k}"><button class="t2btn" type="button" aria-expanded="${!!T2[u.k]}">More questions on this topic <span class="t2n">${what}</span></button><div class="t2body"${T2[u.k]?"":" hidden"}>${more.map(card).join("")}</div></div>`:"")+`</div>`; });
+      +dd(u.k+"-a","More 2026 questions on this topic",m26.length+(m26.length>1?" questions":" question"),m26)+dd(u.k+"-b","Questions from earlier years and extras",what,more)+`</div>`; });
   html+=`</section>`; });
 $("#toc").innerHTML=toc+"</ol>"; $("#body").innerHTML=html;
 $("#foot").textContent=D.meta.foot||"";
